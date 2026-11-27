@@ -1,4 +1,3 @@
-"""Generate a tiny realistic-format dataset (NOT real scientific data)."""
 import argparse
 from pathlib import Path
 import numpy as np
