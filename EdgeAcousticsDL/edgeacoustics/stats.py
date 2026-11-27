@@ -1,4 +1,3 @@
-"""Per-run inference and paired comparison with Holm correction."""
 import json
 from pathlib import Path
 import numpy as np
