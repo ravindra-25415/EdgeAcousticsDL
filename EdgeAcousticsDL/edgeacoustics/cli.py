@@ -1,4 +1,3 @@
-"""python -m edgeacoustics.cli <command> --help"""
 import argparse,json
 from pathlib import Path
 from .config import Config
