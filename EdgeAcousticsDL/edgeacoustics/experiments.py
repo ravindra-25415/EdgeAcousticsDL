@@ -1,4 +1,3 @@
-"""Repeatable baselines, ablation, cross-machine and held-out anomaly protocols."""
 import json
 from pathlib import Path
 import numpy as np
