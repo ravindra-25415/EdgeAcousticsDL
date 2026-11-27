@@ -1,4 +1,3 @@
-"""CPU benchmark with separate model-only and preprocessing-plus-model timing."""
 import time,json,os,platform
 from pathlib import Path
 import numpy as np
