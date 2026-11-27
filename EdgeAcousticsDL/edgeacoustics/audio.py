@@ -1,4 +1,3 @@
-"""Deterministic audio features shared by offline and replay inference."""
 import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly, stft
