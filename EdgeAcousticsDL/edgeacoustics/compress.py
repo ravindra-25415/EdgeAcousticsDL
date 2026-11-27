@@ -1,4 +1,3 @@
-"""Magnitude pruning + ONNX export; static INT8 requires onnxruntime quantization."""
 import json
 from pathlib import Path
 import numpy as np
