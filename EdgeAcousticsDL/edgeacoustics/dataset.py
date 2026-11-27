@@ -1,4 +1,3 @@
-"""MIMII file manifest and recording-level leakage-safe split protocols."""
 from pathlib import Path
 import re,csv,json,random
 import numpy as np
