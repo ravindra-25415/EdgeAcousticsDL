@@ -1,4 +1,3 @@
-"""Replay / ring-buffer monitoring with five-window rolling aggregation."""
 import json,time
 from collections import deque
 from pathlib import Path
