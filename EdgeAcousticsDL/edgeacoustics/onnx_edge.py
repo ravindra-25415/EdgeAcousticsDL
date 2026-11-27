@@ -1,4 +1,3 @@
-"""Deploy exported ONNX/QDQ model on CPU with the exact training normalization."""
 import json,time
 from pathlib import Path
 import numpy as np
