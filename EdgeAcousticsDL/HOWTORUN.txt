@@ -2,7 +2,7 @@ EDGEACOUSTICSDL QUICK START
 ==========================
 1. Install Python 3.10-3.12 and dependencies:
    python -m pip install -r requirements.txt
-   python -m pip install -r requirements-extra.txt (optional)
+   python -m pip install -r requirements-extra.txt
 2. Run tests: python -m pytest -q
 3. No real data? Run:
    python scripts/make_demo.py --output demo_mimii --per-group 6
