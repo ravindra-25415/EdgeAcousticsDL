@@ -1,4 +1,3 @@
-"""Depthwise CNN + causal residual TCN + additive attention; two task logits."""
 import torch
 from torch import nn
 from torch.nn import functional as F
