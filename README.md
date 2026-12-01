@@ -1,35 +1,62 @@
 [![DOI](https://zenodo.org/badge/1443868552.svg)](https://doi.org/10.5281/zenodo.23908545)
+
 # EdgeAcousticsDL — TinySoundMTL-Net
 
-Reproducible research implementation of supervised joint acoustic anomaly detection and machine-type classification from *Lightweight Multitask Deep Learning for Joint Acoustic Anomaly Detection and Machine Type Classification on Embedded Linux Devices*.
+TinySoundMTL-Net is a lightweight multitask deep learning model for acoustic anomaly detection and machine-type classification on embedded Linux. It detects abnormal operating sounds and identifies four machine types from WAV recordings: fan, pump, slider, and valve.
 
-## Implemented
+## Features
 
-- 16-kHz, first-channel WAV ingestion; 1-s/0.5-s log-Mel windows (128 × 32); deterministic train-only per-band normalization.
-- Recording-level, machine-ID × class × condition stratification and leak checks; held-out machine ID (LOMO) and machine-type fault-family surrogate (LOFO).
-- Depthwise-separable CNN → three dilated causal residual TCN blocks → additive temporal attention → separate binary/4-class heads.
-- Supervised multitask training, patience-based stopping, five seeds, saved checkpoints, validation-only anomaly threshold.
-- Recording-level classification metrics, visualizations at 600 dpi, checkpoint evaluation, repeated-run statistics.
-- Classical comparators; CNN/CNN-LSTM/CNN-GRU/CNN-attention and mobile neural comparators; backbone/attention/TCN/task ablations.
-- Magnitude-based weight pruning; portable ONNX and optional ONNX Runtime QDQ INT8 post-training quantisation.
-- Streaming 5-window aggregation, alert logs, WAV replay, optional microphone, CPU timing and memory benchmarking.
-- Synthetic end-to-end smoke test and automated tests.
+- First-channel WAV processing at 16 kHz with 1-second log-Mel windows, a 0.5-second hop, and a 128 × 32 spectrogram per window.
+- Deterministic per-band normalization fitted on the training split and reused for validation, testing, replay, and deployment.
+- Recording-level splits stratified by machine ID, machine type, and operating condition, with data leakage checks.
+- Leave-one-machine-ID-out (LOMO) and leave-one-fault-family-out (LOFO) evaluation. LOFO uses machine type as a proxy for fault family.
+- A depthwise-separable CNN, three dilated causal residual temporal convolutional network (TCN) blocks, and additive temporal attention.
+- Separate binary anomaly detection and four-class machine-type classification heads.
+- Supervised multitask training with early stopping, checkpoint saving, and validation-based anomaly threshold selection.
+- Recording-level metrics, 600 dpi plots, repeated-run statistics, baseline comparisons, and ablation studies.
+- Magnitude-based weight pruning, ONNX export, and optional INT8 quantization with ONNX Runtime.
+- Five-window streaming aggregation, WAV replay, optional microphone input, alert logs, and CPU timing and memory benchmarks.
 
 ## Installation
 
-Python 3.10–3.12 recommended. Use a virtual environment and a compatible CPU or CUDA installation of PyTorch.
+Run the commands from the repository root. Python 3.10–3.12 is recommended. Use a PyTorch installation compatible with your CPU or CUDA environment.
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate       # Windows PowerShell: .\.venv\Scripts\Activate.ps1
+```
+
+Activate the environment on Linux or macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+Activate the environment on Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Install the dependencies and run the automated tests:
+
+```bash
 python -m pip install -r requirements.txt
-python -m pip install -r requirements-extra.txt # optional extras for comparators/ONNX/microphone
 python -m pytest -q
 ```
 
-## Dataset
+Install optional dependencies for additional baselines, ONNX, and microphone support:
 
-Official MIMII: <https://zenodo.org/records/3384388>. Download the four 6 dB archives (fan, pump, slider, valve), extract beneath `data/mimii/` and retain the `id_00`, `id_02`, `id_04`, `id_06`, `normal`, and `abnormal` directories. Dataset is not included. The loader uses the first waveform channel (Python index zero); it excludes archive paths explicitly identified as 0 dB or -6 dB. Verify the scanned manifest distribution against the paper's Table 2A: 18,019 recordings, including 14,719 normal and 3,300 anomalous. If count differs, inspect the directory structure before running full experiments.
+```bash
+python -m pip install -r requirements-extra.txt
+```
+
+## Dataset Setup
+
+Download the four **6 dB** archives from the [official MIMII dataset](https://zenodo.org/records/3384388) and extract them under `data/mimii/`. Preserve the machine-type directories (`fan`, `pump`, `slider`, `valve`), machine-ID directories (`id_00`, `id_02`, `id_04`, `id_06`), and condition directories (`normal`, `abnormal`).
+
+The loader reads the first waveform channel and skips paths explicitly marked as 0 dB or −6 dB. The expected dataset contains **18,019 recordings**, including **14,719 normal** and **3,300 anomalous** recordings. If the scanned counts differ, check the selected archives and extracted directory structure before training.
+
+## Prepare, Train, and Evaluate
 
 ```bash
 python -m edgeacoustics prepare --data data/mimii --output data/split.csv --seed 42
@@ -37,7 +64,7 @@ python -m edgeacoustics train --manifest data/split.csv --output results/primary
 python -m edgeacoustics evaluate --checkpoint results/primary/best.pt --manifest data/split.csv --output results/evaluation
 ```
 
-Splits are performed per recording, before windowing; training statistics are reused for val, test, replay and deployment. The 10-second input WAV must produce 19 windows; shorter or longer recordings are rejected by the dataset loader.
+The dataset loader requires 10-second WAV recordings. Each recording yields 19 overlapping windows. Splitting happens before windowing, so all windows from a recording stay in the same partition.
 
 ## Experiments
 
@@ -51,9 +78,11 @@ python -m edgeacoustics experiment --kind lofo --manifest data/split.csv --outpu
 python -m edgeacoustics stats --summary results/ablation/summary.json --output results/ablation/stats.json
 ```
 
-Training for the full matrix is computationally expensive. Each run records its own checkpoint, normalization, best epoch, per-recording probabilities, threshold, test metrics and plots. Independent runs use `42`, `123`, `2024`, `2025`, `3407` by default. `configs/smoke.json` is for testing the softwareff. Classical comparisons use one averaged 256-dimensional log-Mel summary per recording whereas neural methods use 19 overlapping spectrogram windows; this deliberate representation difference must be stated when comparing algorithms.
+The default seeds are `42`, `123`, `2024`, `2025`, and `3407`. Each neural training run saves its checkpoint, normalization statistics, best epoch, validation-selected anomaly threshold, per-recording probabilities, test metrics, and plots.
 
-## Export and runtime
+Deep baselines include CNN, CNN–LSTM, CNN–GRU, CNN–attention, and mobile architectures. Ablations cover the backbone, attention, TCN, and task configuration. Classical baselines use one averaged 256-dimensional log-Mel feature vector per recording. Neural models use 19 overlapping spectrogram windows per recording.
+
+## Model Export and Audio Runtime
 
 ```bash
 python -m edgeacoustics compress --checkpoint results/primary/best.pt --manifest data/split.csv --output results/export --sparsity 0.30
@@ -62,9 +91,28 @@ python -m edgeacoustics replay --checkpoint results/primary/best.pt --audio path
 python -m edgeacoustics live --checkpoint results/primary/best.pt --output results/live.jsonl
 ```
 
-`compress` emits `pruned.pt`, `model.onnx` and (with ONNX Runtime extras) `model_int8.onnx`. Quantization calibration uses train-only windows. The `benchmark` command measures inference and preprocessing + inference separately for a synthetic one-second window and documents its hardware and software environment. `replay` produces timestamped JSON Lines with anomaly scores, machine probabilities, warmup and alert flags. During a five-window warmup, alerts remain disabled. 
+- `compress` saves `pruned.pt` and `model.onnx`. With ONNX Runtime dependencies installed, it also exports `model_int8.onnx` using training windows for QDQ calibration.
+- `benchmark` measures inference time and combined preprocessing and inference time for a one-second input window. It also records memory usage and the hardware and software environment.
+- `replay` writes timestamped JSON Lines with anomaly scores, machine-type probabilities, warmup status, and alert flags. Alerts stay disabled during the five-window warmup.
+- `live` processes audio from a microphone and requires the optional microphone dependencies.
 
+## ONNX Deployment on Embedded Linux
 
+Make the `edgeacoustics` package available on the device and install a compatible ONNX Runtime Python wheel. Copy these files to the device:
+
+- `results/export/model_int8.onnx` or `results/export/model.onnx`
+- `results/export/config.json`
+- `results/primary/normalization.npz`
+
+Run WAV replay using the exported model. Replace the example threshold of `0.5` with the value selected on the validation split for your trained model.
+
+```bash
+python -m edgeacoustics replay-onnx --model results/export/model_int8.onnx --normalization results/primary/normalization.npz --audio path/to/recording.wav --output results/onnx_replay.jsonl --threshold 0.5
+```
+
+## End-to-End Smoke Test
+
+Use the demo dataset and `configs/smoke.json` to check data preparation, training, and WAV replay before downloading MIMII.
 
 ```bash
 python scripts/make_demo.py --output demo_mimii --per-group 6
@@ -72,16 +120,3 @@ python -m edgeacoustics prepare --data demo_mimii --output demo_split.csv
 python -m edgeacoustics train --manifest demo_split.csv --output demo_run --config configs/smoke.json
 python -m edgeacoustics replay --checkpoint demo_run/best.pt --audio demo_mimii/fan/id_00/normal/0000.wav --output demo_replay.jsonl
 ```
-
-
-
-
-
-### Using the exported INT8/ONNX file directly on embedded Linux
-
-Copy `results/export/model_int8.onnx` (or `model.onnx`), `results/export/config.json` and `results/primary/normalization.npz` to the Linux device. Install a compatible ONNX Runtime Python wheel, then use:
-
-```bash
-python -m edgeacoustics replay-onnx --model results/export/model_int8.onnx --normalization results/primary/normalization.npz --audio path/to/recording.wav --output results/onnx_replay.jsonl --threshold 0.5
-```
-
